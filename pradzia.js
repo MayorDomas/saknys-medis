@@ -49,6 +49,7 @@ function skristi(i, trukme = 1.6) {
 }
 
 // ---------- didžiosios šaknys: 7 kartos, 254 protėviai ----------
+PR.startoY = (H, D, siauras) => 5.62 * D + (siauras ? Math.max(1050, H * 1.5) : Math.max(900, H * 1.25)); // nuo žemės paviršiaus
 function saknuTinklas() {
   const W = innerWidth, H = innerHeight, D = PR.D = Math.max(560, H * 0.86), m = W < 820 ? 0.6 : 1;
   Pasaulis.sluoksnis = D; Pasaulis.aukstis = H;
@@ -72,7 +73,14 @@ function saknuTinklas() {
   // šoninės šaknys prie paviršiaus: medis laikosi ne ant vieno stulpo
   const son = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) son.push({ taskai: Pasaulis.kreive({ x: s * (4 + i * 2), y: 40 - i * 13 }, { x: s * (120 + i * 95) * m, y: D * (0.36 - i * 0.09) }, 700 + i * 7 + s, 0.8), r0: 9.5 - i * 1.4, r1: 0.7, gimsta: -9, trunka: 1, sek: 900 + i * 3 + s, plauku: 12 });
   Pasaulis.saknys([...son, ...PR.briaunos]); Pasaulis.mazgai(mz);
-  if (Pasaulis.siulas) { PR.siulas = [1, 2, 3, 4, 5, 6, 7].map((k) => [k, 42 >> (7 - k)]); Pasaulis.siulas([PR.pagalId.get('kamienas').taskai, ...PR.siulas.map(([k, n]) => PR.pagalId.get(`${k}-${n}`).taskai)], [-9, 0, 1, 2, 3, 4, 5, 6]); }
+  if (Pasaulis.siulas) { // linija nuo dangaus iki seniausių
+    PR.siulas = [1, 2, 3, 4, 5, 6, 7].map((k) => [k, 42 >> (7 - k)]);
+    const sY = PR.startoY(H, D, W < 820);
+    const s = PR.siuloKelias = Pasaulis.siuloKelias(PR.siulas.slice(0, 4).map(([k, n]) => PR.pagalId.get(`${k}-${n}`).taskai), [0, 1, 2, 3], 1, 58 * m, H * (W < 820 ? 0.84 : 0.83), m,
+      // toliau pro knygą iki paskutinio klausimo puslapio apačioje
+      (W < 820 ? [[120, 4.6 * D], [-110, 5.2 * D], [150, sY - H * 0.6], [-90, sY - H * 0.3], [W * 0.36, sY - H * 0.06], [-W / 2 + 34, sY + H * 0.045]]
+        : [[-W * 0.04, 4.6 * D], [W * 0.17, 5.1 * D], [-W * 0.1, 5.7 * D], [W * 0.2, sY - H * 0.5], [-W * 0.03, sY - H * 0.18], [W * 0.17, sY + H * 0.08], [W * 0.03, sY + H * 0.34]]).map(([x, y]) => ({ x, y, k: y / D }))); Pasaulis.siulas(s, true);
+  }
 }
 const kelioTaskai = (k, n) => { const t = []; for (let j = 1; j <= k; j++) t.push(PR.pagalId.get(`${j}-${n >> (k - j)}`).taskai); return t; };
 
@@ -80,7 +88,7 @@ function rodytiPradzia() {
   document.body.classList.add('pradzioje');
   saknuTinklas();
   const H = innerHeight, D = PR.D, siauras = innerWidth < 820, Z = PR.Z = Math.round(H * (siauras ? 0.84 : 0.83));
-  const turi = !tuscia(), knygosY = Z + 5.62 * D, startoY = knygosY + (siauras ? Math.max(1050, H * 1.5) : Math.max(900, H * 1.25)), visas = startoY + Math.max(720, H);
+  const turi = !tuscia(), knygosY = Z + 5.62 * D, startoY = Z + PR.startoY(H, D, siauras), visas = startoY + Math.max(720, H);
   const pradetiMyg = (kl) => h('button', { class: 'myg pagrindinis ' + (kl || ''), onclick: () => (turi ? testi() : pokalbis()) }, turi ? 'Tęsti savo medį' : 'Rasti savo protėvius');
   const testi = () => { S.ekranas = 'medis'; render(); };
   const sluoksnis = (k, sk, zodis, tekstas, p) => h('section', { class: 'sluoksnis atsiras', style: { top: Z + k * D + 'px' } },
@@ -112,7 +120,8 @@ function rodytiPradzia() {
       h('footer', {}, h('p', {}, 'Tavo medis saugomas tik tavo telefone ar kompiuteryje. Paskyros nereikia.'),
         h('button', { class: 'nuoroda', onclick: () => privatumas() }, 'Privatumas'))),
     etikete, rodiklis);
-  const zymos = PR.siulas ? h('div', { class: 'siulo-metai', 'aria-hidden': 'true' }, ...PR.siulas.slice(0, 4).map(([k, n]) => { const v = PR.vieta.get(`${k}-${n}`); return h('span', { style: { left: v.x + 'px', top: Z + v.y + 'px' } }, `apie ${Math.round((new Date().getFullYear() - k * 28 - 20) / 10) * 10}`); })) : null;
+  const zyma = (p, tx, i) => { const e = h('span', { class: p.x < 0 && i < 3 ? 'kaire' : '', style: { left: p.x + 'px', top: Z + p.y + 'px' } }, tx); e.style.setProperty('--i', i); return e; }, metuZyma = (k) => `apie ${Math.round((new Date().getFullYear() - k * 28 - 20) / 10) * 10}`;
+  const zymos = PR.siulas ? h('div', { class: 'siulo-metai', 'aria-hidden': 'true' }, ...PR.siuloKelias.mazgai.map((p, i, a) => zyma(p, i < 3 ? ['vaikai', 'šiandien', 'tu'][i] : i === a.length - 1 ? 'seniausias, kurį prisimeni' : metuZyma(i - 2), i))) : null;
   if (zymos) PR.root.append(zymos);
   rc(app, PR.root);
 
