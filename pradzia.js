@@ -58,18 +58,20 @@ function saknuTinklas() {
     const r = Pasaulis.seklas(k * 977 + n * 13);
     return { x: ((n + 0.5) / (1 << k) - 0.5) * span[k] * m + (r() - 0.5) * Math.min(80, span[k] / (1 << k) * 0.4), y: k * D + (r() - 0.5) * D * 0.2 };
   };
-  const st = (k) => Math.max(1.6, 30 * 0.6 ** (k - 1)) * (W < 820 ? 0.8 : 1);
-  PR.briaunos = [{ id: 'kamienas', taskai: [{ x: 0, y: -16 }, { x: 1, y: 12 }, { x: 0, y: 40 }, { x: -1, y: D * 0.09 }, { x: 0, y: D * 0.17 }], r0: 34, r1: st(1) * 1.35, gimsta: -9, trunka: 1, sek: 3, plauku: 0 }];
+  const st = (k) => Math.max(1.6, 17 * 0.67 ** (k - 1)) * (W < 820 ? 0.8 : 1);
+  PR.briaunos = [{ id: 'kamienas', taskai: [{ x: 0, y: -16 }, { x: 1, y: 12 }, { x: 0, y: 40 }, { x: -1, y: D * 0.09 }, { x: 0, y: D * 0.17 }], r0: 25, r1: 5, storiai: [34, 30, 20.5, 16, 5], gimsta: -9, trunka: 1, sek: 3, plauku: 0 }];
   const mz = [], pg = new Map([['0-0', PR.briaunos[0]]]);
   const nuoKur = (k, n) => { const t = pg.get(`${k - 1}-${n >> 1}`).taskai; return t[k === 1 ? 3 : t.length - 1 - Math.max(1, Math.round(t.length * 0.07))]; };
   for (let k = 1; k <= PR.kiekis; k++) for (let n = 0; n < 1 << k; n++) {
     const p = vt(k, n); PR.vieta.set(`${k}-${n}`, p);
-    const br = { id: `${k}-${n}`, taskai: Pasaulis.kreive(nuoKur(k, n), p, k * 100 + n), r0: st(k) * (k === 1 ? 1.2 : 1), r1: st(k + 1), gimsta: k - 1, trunka: 1, sek: k * 50 + n, plauku: k < 3 ? 13 : k < 6 ? 6 : 2 };
+    const br = { id: `${k}-${n}`, taskai: Pasaulis.kreive(nuoKur(k, n), p, k * 100 + n), r0: st(k) * (k === 1 ? 0.85 : 1), r1: st(k + 1), gimsta: k - 1, trunka: 1, sek: k * 50 + n, plauku: k < 3 ? 13 : k < 6 ? 6 : 2 };
     PR.briaunos.push(br); pg.set(br.id, br);
     mz.push(p.x, p.y, Math.max(3.2, 8 - k), k);
   }
   PR.pagalId = new Map(PR.briaunos.map((b) => [b.id, b]));
-  Pasaulis.saknys(PR.briaunos); Pasaulis.mazgai(mz);
+  // šoninės šaknys prie paviršiaus: medis laikosi ne ant vieno stulpo
+  const son = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) son.push({ taskai: Pasaulis.kreive({ x: s * (4 + i * 2), y: 40 - i * 13 }, { x: s * (120 + i * 95) * m, y: D * (0.36 - i * 0.09) }, 700 + i * 7 + s, 0.8), r0: 9.5 - i * 1.4, r1: 0.7, gimsta: -9, trunka: 1, sek: 900 + i * 3 + s, plauku: 12 });
+  Pasaulis.saknys([...son, ...PR.briaunos]); Pasaulis.mazgai(mz);
   if (Pasaulis.siulas) { PR.siulas = [1, 2, 3, 4, 5, 6, 7].map((k) => [k, 42 >> (7 - k)]); Pasaulis.siulas([PR.pagalId.get('kamienas').taskai, ...PR.siulas.map(([k, n]) => PR.pagalId.get(`${k}-${n}`).taskai)], [-9, 0, 1, 2, 3, 4, 5, 6]); }
 }
 const kelioTaskai = (k, n) => { const t = []; for (let j = 1; j <= k; j++) t.push(PR.pagalId.get(`${j}-${n >> (k - j)}`).taskai); return t; };

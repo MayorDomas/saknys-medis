@@ -27,7 +27,7 @@ const Pasaulis = (() => {
   // ---------- šaknų geometrija (veikia ir be WebGL: reikia taškų paspaudimams) ----------
   // Kreivė nuo A iki B: leidžiasi žemyn, vingiuoja, storis r0 → r1
   P.kreive = (A, B, sek, bangos = 1) => {
-    const r = seklas(sek), n = Math.max(10, Math.min(46, Math.round(Math.hypot(B.x - A.x, B.y - A.y) / 16)));
+    const r = seklas(sek), n = Math.max(16, Math.min(80, Math.round(Math.hypot(B.x - A.x, B.y - A.y) / 8)));
     const dy = B.y - A.y, f1 = 2 + r() * 2, f2 = 5 + r() * 4, p1 = r() * 6.28, p2 = r() * 6.28, am = Math.min(26, Math.hypot(B.x - A.x, dy) * 0.055) * bangos;
     const c1 = { x: A.x + (B.x - A.x) * 0.12, y: A.y + dy * 0.5 }, c2 = { x: B.x - (B.x - A.x) * 0.1, y: A.y + dy * 0.55 }, t = [];
     for (let i = 0; i <= n; i++) {
@@ -38,14 +38,14 @@ const Pasaulis = (() => {
     return t;
   };
   const JUOSTA = 10; // x y nx ny v r s gimsta trunka u
-  const juosta = (out, taskai, r0, r1, gimsta, trunka) => {
+  const juosta = (out, taskai, r0, r1, gimsta, trunka, storiai) => {
     let s = 0, pr = null;
     const n = taskai.length;
     for (let i = 0; i < n; i++) {
       const a = taskai[Math.max(0, i - 1)], b = taskai[Math.min(n - 1, i + 1)], p = taskai[i];
       let dx = b.x - a.x, dy = b.y - a.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
       if (i) s += Math.hypot(p.x - taskai[i - 1].x, p.y - taskai[i - 1].y);
-      const u = i / (n - 1), r = r0 + (r1 - r0) * u;
+      const u = i / (n - 1), r = storiai ? storiai[i] : r0 + (r1 - r0) * u;
       const kr = [p.x, p.y, -dy, dx, -1, r, s, gimsta, trunka, u], ds = [p.x, p.y, -dy, dx, 1, r, s, gimsta, trunka, u];
       if (pr) out.push(...pr[0], ...pr[1], ...kr, ...pr[1], ...ds, ...kr);
       pr = [kr, ds];
@@ -61,10 +61,22 @@ const Pasaulis = (() => {
       juosta(out, t, Math.max(0.7, Math.min(sr * 0.32, 4)), 0.25, gimsta + trunka * u, trunka * 0.8);
     }
   };
+  // šaka prasideda tėvinės šakos kryptimi ir storiu, todėl sandūrose nelieka nupjautų kampų
+  const ILENKIS = (i, n) => { const u = Math.max(0, 1 - i / (n * 0.45)); return u * u * (3 - 2 * u); };
+  const kampas = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const storiai = (t, st, st2, tevo) => t.map((_, i) => st + (st2 - st) * i / (t.length - 1) + (tevo ? (tevo - st) * Math.exp(-i * 0.9) : 0));
+  // kamienas: žemėje siaurėja į šaknį, prie žemės platėja, viršuje pereina į šakas
+  const kamienoStoriai = (t, st, st2, galas) => t.map((p, i) => { const n = t.length - 1, u = i / n, v = Math.max(0, 1 - (n - i) / 5);
+    return (st + (st2 - st) * u) * (1 - v * v) + galas * v * v + (p.y < 0 ? 12 * Math.exp(p.y / 17) : 12 - p.y * 0.75); });
+  // šaknų kaklelis: iš kamieno išauga pamažu, toliau plonėja ir įlenda į žemę
+  const kaklelis = (s, i, x, y, st) => { const n = 18, r = seklas(40 + i + s), f = r() * 6.28, taskai = [];
+    for (let j = 0; j <= n; j++) { const u = j / n; taskai.push({ x: s * (7 + (x - 7) * u), y: y - (y + 40 - i * 11) * (1 - u) ** 2.6 + Math.sin(u * 7 + f) * 2.2 * u * (1 - u) * 4 }); }
+   
+    return { taskai, r0: st, r1: 0.6, storiai: taskai.map((_, j) => 0.6 + st * Math.min(1, 0.35 + j / n * 2.4) * (1 - j / n) ** 0.8), gimsta: -9, trunka: 1 }; };
   P.trikampiai = (briaunos) => {
     const out = [];
     for (const b of briaunos) {
-      juosta(out, b.taskai, b.r0, b.r1, b.gimsta, b.trunka);
+      juosta(out, b.taskai, b.r0, b.r1, b.gimsta, b.trunka, b.storiai);
       if (b.plauku) saknelės(out, b.taskai, b.r0, b.r1, b.gimsta, b.trunka, seklas(b.sek + 7), b.plauku);
     }
     return new Float32Array(out);
@@ -150,10 +162,10 @@ void main(){
  vec2 v=e/uR-.5;c*=1.-dot(v,v)*.5*smoothstep(-200.,500.,uC.y);
  c+=(h2(e+fract(uT))-.5)*.012;o=vec4(c,1);}`;
   const V_SAKNIS = BENDRA + `layout(location=0)in vec4 aP;layout(location=1)in vec4 aQ;layout(location=2)in vec2 aU;
-uniform float uGr,uSes,uDang;out vec2 vW;out vec2 vN;out float vV,vS,vR,vA,vU;
+uniform float uGr,uSes,uDang,uMz;out vec2 vW;out vec2 vN;out float vV,vS,vR,vA,vU;
 void main(){float a=(uGr-aQ.w)/max(aU.x,.0001);float g=clamp(a,0.,1.);
  float r=aQ.y*smoothstep(-.0005,.16,g*1.16-aU.y)*(.35+.65*smoothstep(0.,1.,min(a,1.)*.55+.45));
- if(a<=0.)r=0.;
+ if(a<=0.)r=0.;if(uDang<=0.)r*=mix(uMz,1.,smoothstep(0.,170.,aP.y));
  vec2 p=aP.xy;float ve=uDang*pow(max(-p.y,0.)/420.,1.6);p.x+=ve*(sin(uT*.9+p.y*.004)*5.+sin(uT*2.3+p.x*.02)*1.6);
  float pl=uSes>0.?r*1.9+7.:r+.6/uC.z;p+=aP.zw*aQ.x*pl*(r>.01?1.:0.);if(uSes>0.)p+=vec2(r*.45+2.,r*.7+4.);
  vW=p;vN=aP.zw;vV=aQ.x;vS=aQ.z;vR=r;vA=a-aU.y;vU=aU.y;
@@ -169,7 +181,8 @@ void main(){if(vR<.01)discard;float av=abs(vV);
  if(uDang>0.)c=al*(vec3(.50,.55,.52)+vec3(1.,.82,.5)*max(dot(N,normalize(vec3(.62,-.45,.5))),0.)*1.15);
  else{c=pow(al,vec3(1.5))*2.2*sviesa(N,vW,vW.y/uD*.8);c=c*1.15/(1.+c*.35);c*=.38+.62*smoothstep(4.,120.,vW.y);}
  float gal=smoothstep(.10,0.,vA)*step(vA,.12);c+=vec3(.95,.72,.40)*gal*.9*step(uDang,0.);
- float aa=smoothstep(1.,1.-min(.9,1.3/max(vR*uC.z,1.)),av);if(uDang<=0.)aa*=smoothstep(0.,.05,vU)*smoothstep(1.,.965,vU);o=vec4(c*aa,aa);}`;
+ float aa=smoothstep(1.,1.-min(.9,1.3/max(vR*uC.z,1.)),av);if(uDang<=0.)aa*=smoothstep(0.,.05,vU)*smoothstep(1.,.965,vU);
+ else aa*=smoothstep(26.,7.,vW.y)*(vR>1.?smoothstep(1.,.9,vU):1.);o=vec4(c*aa,aa);}`;
   const F_KELIAS = BENDRA + `in vec2 vW;in vec2 vN;in float vV,vS,vR,vA;out vec4 o;uniform vec3 uSp;uniform float uAl;
 void main(){if(vR<.01||vA<0.)discard;float a=1.-abs(vV);float p=.65+.35*sin(vS*.028-uT*5.);
  vec3 c=uSp*(a*a*.55+pow(a,7.)*1.3*p);o=vec4(c*uAl,0.);}`;
@@ -231,11 +244,12 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
   // ąžuolas
   const azuolas = () => {
     const r = seklas(11), br = [], la = [];
-    const saka = (x, y, k, il, st, gyl) => {
-      const n = 9, t = [{ x, y }]; let kk = k;
-      for (let i = 0; i < n; i++) { kk += (r() - 0.5) * 0.24 + (gyl > 1 ? (-Math.PI / 2 - kk) * 0.035 : 0); x += Math.cos(kk) * il / n; y += Math.sin(kk) * il / n; t.push({ x, y }); }
+    const saka = (x, y, k, il, st, gyl, kt, rt) => {
+      const n = 9; let t = gyl ? [{ x, y }] : [{ x: -1, y: 30 }, { x: -0.5, y: 15 }, { x, y }]; const kr = [], pas = kt === undefined ? 0 : kampas(kt - k); let kk = k;
+      for (let i = 0; i < n; i++) { kk += (r() - 0.5) * 0.24 + (gyl > 1 ? (-Math.PI / 2 - kk) * 0.035 : 0); const ks = kk + pas * ILENKIS(i, n); kr.push(ks); x += Math.cos(ks) * il / n; y += Math.sin(ks) * il / n; t.push({ x, y }); }
       const st2 = st * (gyl ? 0.6 : 0.62);
-      br.push({ taskai: t, r0: st, r1: st2, gimsta: -9, trunka: 1 });
+      br.push({ taskai: t, r0: st, r1: st2, storiai: gyl ? storiai(t, st, st2, rt) : kamienoStoriai(t, st, st2, st2 * 0.62), gimsta: -9, trunka: 1, gyl });
+      if (!gyl) t = t.slice(2);
       if (gyl >= 3) for (let i = 0; i < (gyl === 3 ? 20 : 27); i++) {
         const q = t[2 + Math.floor(r() * (n - 2))], a = r() * 6.28, d = Math.sqrt(r()) * 46;
         la.push(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.8, 4.6 + r() * 4.8, r() * 6.28, r(), Math.min(1, Math.max(0, 0.34 + (r() - 0.5) * 0.34 + Math.cos(a + 2.3) * 0.36 * (d / 46) - x / 1500 + (-300 - y) / 900)), r() ** 3, 0);
@@ -243,13 +257,14 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
       if (gyl >= 5) return;
       const sk = gyl === 0 ? 5 : r() < 0.4 && gyl < 4 ? 3 : 2;
       for (let i = 0; i < sk; i++) {
-        const q = gyl === 0 ? t[n - 3 + Math.min(3, Math.floor(i * 0.8))] : i === 0 ? t[n] : t[n - 1 - Math.floor(r() * 3)];
+        const nr = gyl === 0 ? n - 3 + Math.min(2, Math.floor(i * 0.8)) : i === 0 ? n - 1 : n - 1 - Math.floor(r() * 3), q = t[nr];
         const pl = gyl === 0 ? 1.12 : 0.62;
-        saka(q.x, q.y, kk + ((i + 0.5) / sk - 0.5) * 2 * pl + (r() - 0.5) * 0.3, il * (gyl === 0 ? 0.92 : 0.74 + r() * 0.12), st2 * (gyl === 0 ? 0.62 : 0.82), gyl + 1);
+        saka(q.x, q.y, kk + ((i + 0.5) / sk - 0.5) * 2 * pl + (r() - 0.5) * 0.3, il * (gyl === 0 ? 0.92 : 0.74 + r() * 0.12), st2 * (gyl === 0 ? 0.62 : 0.82), gyl + 1, kr[nr - 1], gyl && i === 0 ? st2 : 0);
       }
     };
     saka(0, 3, -Math.PI / 2 + 0.03, 128, 31, 0);
-    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) br.push({ taskai: P.kreive({ x: s * 6, y: -44 + i * 20 }, { x: s * (52 + i * 34), y: 7 }, 40 + i + s), r0: 22 - i * 6, r1: 3, gimsta: -9, trunka: 1 });
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) br.push({ ...kaklelis(s, i, 60 + i * 32, 8 - i, 13 - i * 2.5), gyl: 0.5 });
+    br.sort((a, b) => b.gyl - a.gyl); // storesnė šaka uždengia plonesnės pradžią
     // lapų kekės: tamsūs gilumoje, saulėti viršuje – taip laja įgauna tūrį
     { const e = []; for (let i = 0; i < la.length; i += 8) e.push(la.slice(i, i + 8)); e.sort((a, b) => a[5] - b[5]); la.length = 0; for (const l of e) la.push(...l); }
     const kr = [];
@@ -272,6 +287,7 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
     const c2 = cv.getContext('2d'); let br = [], keliai = [], tk = [], kelSp = '#FFC873';
     const SL = ['#3a2112', '#5a2f17', '#6b4a22', '#6e2f1c', '#4a4720', '#5b3420', '#27331f', '#33264a', '#1a1420'];
     const linija = (c, t, st) => { c.lineWidth = st; c.beginPath(); c.moveTo(t[0].x, t[0].y); for (let i = 1; i < t.length; i++) c.lineTo(t[i].x, t[i].y); c.stroke(); };
+    const saka2 = (c, b, maz) => { if (!b.storiai) return linija(c, b.taskai, Math.max(maz, b.r0 + b.r1)); for (let i = 1; i < b.taskai.length; i++) linija(c, [b.taskai[i - 1], b.taskai[i]], Math.max(maz, b.storiai[i - 1] + b.storiai[i])); };
     const vaizdas = (c, W, H, K, su) => {
       const vir = K.y - H / 2 / K.z, ap = K.y + H / 2 / K.z, kr = K.x - W / 2 / K.z, pl = W / K.z, z0 = Math.max(-20, H / 2 - K.y * K.z);
       c.save(); c.fillStyle = '#21150c'; c.fillRect(0, 0, W, H);
@@ -284,11 +300,11 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
       c.lineCap = c.lineJoin = 'round';
       if (vir < 30) {
         c.fillStyle = '#5f8240'; c.fillRect(kr, -9, pl, 13);
-        c.save(); c.scale(P.medzio, P.medzio); c.strokeStyle = '#5a3519'; for (const b of AZ.br) linija(c, b.taskai, b.r0 + b.r1);
+        c.save(); c.scale(P.medzio, P.medzio); c.strokeStyle = '#5a3519'; for (const b of AZ.br) saka2(c, b, 0);
         for (let i = 0; i < AZ.la.length; i += 24) { c.fillStyle = AZ.la[i + 4] > 0.5 ? '#4d6b2c' : '#6f8437'; c.beginPath(); c.arc(AZ.la[i], AZ.la[i + 1], AZ.la[i + 2] * 1.35, 0, 7); c.fill(); }
         c.restore();
       }
-      c.strokeStyle = '#a8702f'; for (const b of br) if (b.gimsta <= P.augimas) linija(c, b.taskai, Math.max(2, b.r0 + b.r1));
+      c.strokeStyle = '#a8702f'; c.save(); c.beginPath(); c.rect(kr, 2, pl, Math.max(0, ap)); c.clip(); for (const b of br) if (b.gimsta <= P.augimas) saka2(c, b, 2); c.restore();
       if (su) { c.strokeStyle = kelSp; for (const t of keliai) linija(c, t, 7); }
       c.fillStyle = '#FFC873'; for (let i = 0; i < tk.length; i += 4) { c.beginPath(); c.arc(tk[i], tk[i + 1], 4, 0, 7); c.fill(); }
       c.restore();
@@ -349,7 +365,7 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
     gl.useProgram(g.p);
     gl.uniform2f(g.u('uR'), P.W, P.H); gl.uniform3f(g.u('uC'), P.kam.x, P.kam.y, P.kam.z); gl.uniform1f(g.u('uT'), P.t % 4000); gl.uniform1f(g.u('uD'), P.sluoksnis); gl.uniform1f(g.u('uPr'), P.prieblanda);
     gl.uniform4f(g.u('uL'), P.lempa.x, P.lempa.y, P.lempa.spind, P.lempa.jega);
-    gl.uniform4fv(g.u('uG'), svA); gl.uniform3fv(g.u('uGs'), svS); gl.uniform1i(g.u('uN'), 0);
+    gl.uniform4fv(g.u('uG'), svA); gl.uniform3fv(g.u('uGs'), svS); gl.uniform1i(g.u('uN'), 0); gl.uniform1f(g.u('uMz'), Math.min(1, P.medzio));
   };
   const svA = new Float32Array(24), svS = new Float32Array(18);
   let kokybe = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.6 : 2), lety = 0, kadr = 0;

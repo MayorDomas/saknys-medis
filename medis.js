@@ -213,8 +213,8 @@ function isdestyti() {
   M.tikslas = t;
 }
 function perpiesti() {
-  const br = [{ taskai: [{ x: 0, y: -16 }, { x: 1, y: 8 }, { x: 0, y: 26 }, { x: 0, y: 50 }], r0: 34, r1: 22, gimsta: -99, trunka: 1, sek: 1 }], mz = [], sk = saknis(), A = S.seima.asmenys;
-  const st = (g) => Math.max(3, 21 * 0.8 ** g);
+  const br = [{ taskai: [{ x: 0, y: -16 }, { x: 1, y: 8 }, { x: 0, y: 26 }, { x: 0, y: 50 }], r0: 25, r1: 15, gimsta: -99, trunka: 1, sek: 1 }], mz = [], sk = saknis(), A = S.seima.asmenys;
+  const st = (g) => Math.max(3, 15 * 0.83 ** g);
   M.taskai = new Map();
   const jungti = (id, a, b, g, is) => {
     if (!a || !b) return;
