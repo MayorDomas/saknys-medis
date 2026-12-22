@@ -1,4 +1,5 @@
 Kiti šriftai su ta pačia licencija (SIL OFL 1.1):
+Copyright 2008 The Imperial Script Project Authors (https://github.com/googlefonts/imperial-script)
 Copyright 2012 The Life Savers Project Authors (https://github.com/googlefonts/life-savers)
 Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com)
 Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).

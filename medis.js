@@ -231,10 +231,10 @@ function perpiesti() {
     for (const [q, s] of [[tevoId(a), -1], [motinosId(a), 1]]) if (!A[q]) br.push({ taskai: Pasaulis.kreive(p, { x: p.x + s * (34 + (g * 7) % 20), y: p.y + M.GY * 0.62 }, g * 31 + a.nr * 3 + s, 1.2), r0: st(g) * 0.7, r1: 0.4, gimsta: (M.gimimai.get(id) ?? -99) + 1.5, trunka: 1.6, sek: g * 77 + a.nr + s, plauku: 4 });
   }
   Pasaulis.saknys(br); Pasaulis.mazgai(mz);
-  if (Pasaulis.siulas) { // linija nuo dangaus per tave iki pasirinkto žmogaus
+  if (Pasaulis.siulas) { // rašiklio rodyklės nuo tavęs iki pasirinkto žmogaus
     const [k, n] = (S.pasirinktas || '0-0').split('-').map(Number), ids = []; for (let g = 1; g < sk.karta; g++) ids.push('t' + g); if (sk.karta) ids.push('0-0'); for (let j = 1; j <= k; j++) ids.push(`${j}-${n >> (k - j)}`);
     const yra = ids.filter((i) => M.taskai.has(i)); 
-    Pasaulis.siulas(Pasaulis.siuloKelias(yra.map((i) => M.taskai.get(i)), yra.map((i) => M.gimimai.get(i) ?? -99), 1.7, 46, 640, 1));
+    Pasaulis.siulas(Pasaulis.rasiklis(yra.map((i) => M.taskai.get(i)), yra.map((i) => (i[0] !== 't' && +i.split('-')[1] % 2 ? -1 : 1)), yra.map((i) => M.gimimai.get(i) ?? -99), 1.7, 40, null, 52));
   }
 }
 const matomas = () => { // laisva ekrano dalis šalia skydo
