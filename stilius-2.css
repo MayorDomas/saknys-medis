@@ -211,3 +211,4 @@ h1,h2,.vardas,.puslapis h2,.sluoksnis h2,.sluoksnis h2.sakinys,#skydas h2,.radom
   .antraste{max-width:calc(100% - 82px)}.antraste .vardas{font-size:1.9rem}#skydas h2{font-size:2.3rem}.langas h2{font-size:2.4rem}
 }
 @media (max-width:819px){.dideles .pirmas{padding:0}.dideles .pirmas h1{font-size:min(3rem,11.6vw)}.dideles .pirmas p{font-size:.86rem}.dideles .kryptis b{font-size:1.75rem}.dideles .kryptis small{font-size:.74rem}}
+blockquote,blockquote *,.pk-irasas em,.saltinis,.saltinis *{font-family:var(--mas2);font-style:normal}
