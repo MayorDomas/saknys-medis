@@ -220,7 +220,7 @@ function perpiesti() {
     if (!a || !b) return;
     const tt = M.taskai.get(is); if (tt) a = tt[tt.length - 1 - Math.max(1, Math.round(tt.length * 0.07))];
     const s = g * 131 + (id.charCodeAt(0) * 7 + parseInt(id.split('-')[1] || id.slice(1), 10)) * 17, tk = Pasaulis.kreive(a, b, s, 0.8), gm = M.gimimai.get(id) ?? -99;
-    M.taskai.set(id, tk); br.push({ taskai: tk, r0: st(g - 1), r1: st(g), gimsta: gm, trunka: 1.7, sek: s, plauku: 7 }); mz.push(b.x, b.y, 5, gm + 1.6);
+    M.taskai.set(id, tk); tk.br = { taskai: tk, r0: st(g - 1), r1: st(g), gimsta: gm, trunka: 1.7, sek: s, plauku: 7 }; br.push(tk.br); mz.push(b.x, b.y, 5, gm + 1.6);
   };
   for (let g = 1; g < sk.karta; g++) jungti('t' + g, M.v.get('t' + (g - 1)), M.v.get('t' + g), g, 't' + (g - 1));
   if (sk.karta) jungti('0-0', M.v.get('t' + (sk.karta - 1)), M.v.get('0-0'), sk.karta, 't' + (sk.karta - 1));
@@ -231,10 +231,9 @@ function perpiesti() {
     for (const [q, s] of [[tevoId(a), -1], [motinosId(a), 1]]) if (!A[q]) br.push({ taskai: Pasaulis.kreive(p, { x: p.x + s * (34 + (g * 7) % 20), y: p.y + M.GY * 0.62 }, g * 31 + a.nr * 3 + s, 1.2), r0: st(g) * 0.7, r1: 0.4, gimsta: (M.gimimai.get(id) ?? -99) + 1.5, trunka: 1.6, sek: g * 77 + a.nr + s, plauku: 4 });
   }
   Pasaulis.saknys(br); Pasaulis.mazgai(mz);
-  if (Pasaulis.siulas) { // rašiklio rodyklės nuo tavęs iki pasirinkto žmogaus
+  if (Pasaulis.siulas) { // šaknis nuo tavęs iki pasirinkto žmogaus nuspalvinama
     const [k, n] = (S.pasirinktas || '0-0').split('-').map(Number), ids = []; for (let g = 1; g < sk.karta; g++) ids.push('t' + g); if (sk.karta) ids.push('0-0'); for (let j = 1; j <= k; j++) ids.push(`${j}-${n >> (k - j)}`);
-    const yra = ids.filter((i) => M.taskai.has(i)); 
-    Pasaulis.siulas(Pasaulis.rasiklis(yra.map((i) => M.taskai.get(i)), yra.map((i) => (i[0] !== 't' && +i.split('-')[1] % 2 ? -1 : 1)), yra.map((i) => M.gimimai.get(i) ?? -99), 1.7, 44, null, 92, 50));
+    Pasaulis.siulas(ids.filter((i) => M.taskai.has(i)).map((i) => M.taskai.get(i).br));
   }
 }
 const matomas = () => { // laisva ekrano dalis šalia skydo

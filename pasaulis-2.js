@@ -2,22 +2,18 @@
 // Antras variantas „Rankraštis“ (adresas /2). Ta pati sąsaja kaip pasaulis.js, kitas piešinys: senas popierius,
 // tušo siluetai, lapija iš lapų ir vardų eilučių, rašikliu pažymėtas kelias nuo „tu“ iki klaustuko.
 window.STILIUS = {
-  medis: 1.2, medzioMin: 0.28, slinktis: 0.155, medzioAukstis: 640, skaiciai: { 2: 'Du', 4: 'Keturi', 8: 'Aštuoni', 16: 'Šešiolika' }, tulpes: true,
+  medis: 1.2, medzioMin: 0.28, slinktis: 0.155, medzioAukstis: 640, skaiciai: { 2: 'Du', 4: 'Keturi', 8: 'Aštuoni', 16: 'Šešiolika' }, kryptys: true,
   eilutes: { // [įtrauka raidėmis, eilutė]
-    'Kas buvo tavo proproseneliai?': [[0, 'Kas buvo'], [11, 'tavo'], [4, 'proproseneliai?']],
+    'Kas buvo tavo proproseneliai?': [[0, 'Kas buvo'], [0, 'tavo proproseneliai?']],
     'AI skaito senas bažnyčių knygas ir randa tavo protėvius vardu ir pavarde.': [[0, 'AI skaito'], [6, 'senas bažnyčių knygas'], [2, 'ir randa tavo protėvius'], [13, 'vardu ir pavarde.']],
-    'Du tėvai': [[0, 'Du'], [5, 'tėvai']],
-    'Nuo jų prasideda tavo šaknys.': [[3, 'Nuo jų prasideda'], [0, 'tavo šaknys.']],
-    'Paklausk jų, kol gali.': [[0, 'Paklausk jų,'], [6, 'kol gali.']],
-    'Ar žinai visų aštuonių vardus?': [[0, 'Ar žinai'], [5, 'visų aštuonių'], [2, 'vardus?']],
-    'Čia šeimos atmintis dažniausiai baigiasi. Toliau atsimena tik popierius.': [[0, 'Čia šeimos atmintis'], [5, 'dažniausiai baigiasi.'], [2, 'Toliau atsimena'], [10, 'tik popierius.']],
   },
   tekstai: {
     'Žiūrėk, kaip AI skaito': 'Žiūrėk, kaip skaitome',
-    'Užvesk žibintą ant šviečiančio taško.': 'Užvesk pelę ant šaknies galo.', 'Paliesk šviečiantį tašką.': 'Paliesk šaknies galą.',
+    'Du tėvai': 'Dvi kryptys', 'Nuo jų prasideda tavo šaknys.': 'Tėčio pusė ir mamos pusė. Paspausk, kuria eiti.',
+    'Paklausk jų, kol gali.': 'Ir vėl dvi kryptys. Rinkis, kuria eiti toliau.',
     'Čia šeimos atmintis dažniausiai baigiasi. Toliau tamsu, bet žibintas tavo rankose.': 'Čia šeimos atmintis dažniausiai baigiasi. Toliau atsimena tik popierius.',
   },
-  plakatas: { fonas: '#EDE2BE', sriftas: "'Old Standard TT'", didysis: "400 88px 'Milonga'", kortele: '#F4ECD2', korteleT: '#20190f', knygoje: '#243F9E', knygojeT: '#F8F1DC', antraste: '#243F9E', zyma: '#20190f', kampas: 0.06 },
+  plakatas: { fonas: '#EDE2BE', sriftas: "'Old Standard TT'", didysis: "400 104px 'Imperial Script'", kortele: '#F4ECD2', korteleT: '#20190f', knygoje: '#243F9E', knygojeT: '#F8F1DC', antraste: '#243F9E', zyma: '#20190f', kampas: 0.06 },
 };
 // Pasaulio matas – ekrano taškai: y = 0 yra žemės paviršius, žemyn gilyn. Be jokių bibliotekų.
 const Pasaulis = (() => {
@@ -101,26 +97,6 @@ const Pasaulis = (() => {
     return new Float32Array(out);
   };
 
-  // rašiklio kelias: taškas keliauja palei šaknį, prikimba prie žmogaus lentelės ir ją apibraukia
-  // kojos – šaknų atkarpos, puses – kurioje šaknies pusėje eiti (1 kairė, -1 dešinė), tu – „tu“ lentelės vieta (null: prasideda nuo šaknies), PL × AU – pusė lentelės
-  P.rasiklis = (kojos, puses, gimsta, trunka, nuokr, tu, PL, AU) => {
-    const linijos = [], kelias = [], taskai = [], r = seklas(51);
-    // ranka apvestas stačiakampis: apvaliais kampais, antras ratas truputį pro šalį
-    const remas = (c, k0, k1) => { const n = 90, f = r() * 0.4 - 1.9; linijos.push(Array.from({ length: n + 1 }, (_, i) => { const u = i / n, w = f + u * 6.95, m = 0.965 + 0.07 * u + 0.012 * Math.sin(w * 3 + f), q = (v) => Math.sign(v) * Math.abs(v) ** 0.42; return { x: c.x + q(Math.cos(w)) * (PL + 9) * m, y: c.y + q(Math.sin(w)) * (AU + 9) * m, k: k0 + (k1 - k0) * u }; })); };
-    if (tu) remas(tu, -1, -0.6);
-    let nuo = tu;
-    kojos.forEach((t, j) => {
-      const n = t.length - 1, g = gimsta[j], gal = t[n], v = [], q = (u, o) => { const i = Math.round(u * n), a = t[Math.max(0, i - 2)], b = t[Math.min(n, i + 2)], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; v.push({ x: t[i].x - (b.y - a.y) / L * o, y: t[i].y + (b.x - a.x) / L * o }); };
-      const o = nuokr * puses[j]; v.push(nuo || t[0]); q(0.24, o); q(0.5, o * 1.05); q(0.78, o); v.push({ x: gal.x - o * 0.45, y: gal.y });
-      const s = []; for (let i = 0; i < v.length - 1; i++) { const a = v[Math.max(0, i - 1)], b = v[i], c = v[i + 1], d = v[Math.min(v.length - 1, i + 2)], K = (w, u) => 0.5 * (2 * b[w] + (c[w] - a[w]) * u + (2 * a[w] - 5 * b[w] + 4 * c[w] - d[w]) * u * u + (3 * b[w] - a[w] - 3 * c[w] + d[w]) * u * u * u); for (let u = 0; u < 1; u += 0.04) s.push({ x: K('x', u), y: K('y', u) }); }
-      const lauke = (p, c) => Math.abs(p.x - c.x) > PL + 9 || Math.abs(p.y - c.y) > AU + 9, l = s.filter((p) => lauke(p, gal) && (!nuo || lauke(p, nuo))); nuo = gal;
-      if (l.length < 4) return;
-      l.forEach((p, i) => { p.k = g + trunka * 0.94 * i / l.length; }); linijos.push(l); kelias.push(...l); taskai.push(l[l.length - 1]);
-      if (tu) remas(gal, g + trunka * 0.95, g + trunka * 1.12);
-    });
-    return { linijos, kelias, taskai };
-  };
-
   const dydis = () => { P.W = innerWidth; P.H = innerHeight; };
   addEventListener('resize', dydis);
 
@@ -181,7 +157,7 @@ void main(){
  if(g>0.){
   float s=(g+(b.b-.5)*uD*.7+sin(w.x*.0027+1.)*uD*.08+(a.r-.5)*5.)/uD+.42*smoothstep(0.,uD*.3,g);s=max(s,0.);int i=int(floor(s));float f=fract(s);
   c=SL(i);float r=f*uD;
-  if(i>0&&i<7){tus=max(tus,smoothstep(1.7,.5,abs(r-2.))*(.35+.5*step(.42,a.r)));}
+  if(i>0&&i<7){tus=max(tus,smoothstep(1.7,.5,abs(r-2.))*(.35+.5*step(.42,a.r))*smoothstep(.2,.55,length(vec2(dFdx(s),dFdy(s)))*uD*uC.z));}
   // raižinio taškeliai po kiekvieno sluoksnio kraštu
   vec2 k=w/7.;vec2 ki=floor(k);vec2 kd=fract(k)-.5-(vec2(h2(ki),h2(ki+7.))-.5)*.72;float nyk=exp(-r/(uD*.16))*(1.-smoothstep(5.,7.,s));
   tus=max(tus,smoothstep(.24,.12,length(kd))*step(h2(ki+3.),nyk*.75)*.62);
@@ -212,14 +188,8 @@ void main(){if(vR<.01||uSes>0.||(uDang<=0.&&vW.y<-1.))discard;float px=1./uC.z,a
  ra*=1.-.9*exp(-pow((vW.y-14.)/20.,2.));
  vec3 c=mix(TUS,uDang>0.?mix(PAP*.80,vec3(.50,.35,.19),smoothstep(-6.,6.,vW.y)):vec3(.50,.35,.19),ra*.72);
  o=vec4(c*aa,aa);}`;
-  const F_KELIAS = BENDRA + `in vec2 vW;in vec2 vN;in float vV,vS,vR,vA;out vec4 o;uniform vec3 uSp;uniform float uAl;
-void main(){if(vR<.01||vA<0.)discard;float px=1./uC.z,d=abs(vV*(vR+.6*px)-sin(vS*.013)*1.2),pl=max(1.7,1.25*px)*(.86+.2*sin(vS*.05));
- float a=smoothstep(pl+.7*px,pl-.7*px,d)*uAl;o=vec4(vec3(.47,.58,.92)*a,a);}`;
-  // mėlyna linija: teka laisvai, ne šaknies viduriu; danguje nusipiešia per laiką, po žeme auga su šaknimis
-  const V_SIULAS = BENDRA + `layout(location=0)in vec4 aP;layout(location=1)in vec4 aQ;layout(location=2)in vec2 aU;uniform float uGr,uDa;out float vV,vS,vA;
-void main(){float k=aQ.w;vA=k<0.?uDa-1.-k:min(uGr,(uDa-1.)*9.)-k;vV=aQ.x*aQ.y;vS=aQ.z;vec2 p=aP.xy+aP.zw*vV;vec2 e=(p-uC.xy)*uC.z/uR*2.;gl_Position=vec4(e.x,-e.y,0,1);}`;
-  const F_SIULAS = BENDRA + `in float vV,vS,vA;out vec4 o;uniform float uAl;uniform sampler2D uN;
-void main(){if(vA<0.)discard;float px=1./uC.z,b=texture(uN,vec2(vS/420.,.37)).r,pl=max(2.2,1.35*px)*(.80+.42*b),a=smoothstep(pl+.7*px,pl-.7*px,abs(vV))*uAl;o=vec4(RAU*a,a);}`;
+  // pasirinktas kelias: ta pati šaknis, tik nuspalvinta rašalo mėlyna
+  const F_MELYNA = F_SAKNIS.replace('uniform float uSes', 'uniform float uAl,uSes').replace('mix(TUS', 'mix(RAU').replace('ra*.72', 'ra*.3').replace('vec4(c*aa,aa)', 'vec4(c*aa,aa)*uAl');
   // popierius ant viso piešinio: grūdas, pluoštas, taškeliai; tušas ant iškilimų nublunka, kaip spaudinyje
   const F_POPIER = BENDRA + `out vec4 o;uniform sampler2D uN;
 void main(){vec2 e=gl_FragCoord.xy;e.y=uR.y-e.y;vec2 w=uC.xy+(e-.5*uR)/uC.z;
@@ -354,7 +324,7 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
 
   // ---------- be WebGL: tas pats pasaulis paprastu 2D piešiniu ----------
   if (!gl) {
-    const c2 = cv.getContext('2d'); let br = [], keliai = [], tk = [], si = null, kelSp = '#243F9E';
+    const c2 = cv.getContext('2d'); let br = [], keliai = [], tk = [], si = null, siL = null, kelSp = '#243F9E';
     const SL = ['#e7a363', '#ecb579', '#efc38e', '#f1cf9f', '#f2d8b0', '#f2e0bb', '#f1e6c3'];
     const linija = (c, t, st) => { c.lineWidth = st; c.beginPath(); c.moveTo(t[0].x, t[0].y); for (let i = 1; i < t.length; i++) c.lineTo(t[i].x, t[i].y); c.stroke(); };
     const saka2 = (c, b, maz) => { if (!b.storiai) return linija(c, b.taskai, Math.max(maz, b.r0 + b.r1)); for (let i = 1; i < b.taskai.length; i++) linija(c, [b.taskai[i - 1], b.taskai[i]], Math.max(maz, b.storiai[i - 1] + b.storiai[i])); };
@@ -367,7 +337,6 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
       const D0 = P.sluoksnis;
       for (let i = 0; i < 40; i++) { const y = i * D0; if (y > ap) break; if (y + D0 < vir) continue; c.fillStyle = SL[Math.min(i, SL.length - 1)]; c.fillRect(kr, y, pl, D0 + 1); }
       c.lineCap = c.lineJoin = 'round';
-      if (si) { c.strokeStyle = c.fillStyle = kelSp; for (const l of si.linijos) { const t = l.filter((p) => p.k <= P.augimas); if (t.length > 1) linija(c, t, 4.5); } for (const p of si.taskai) if (p.k <= P.augimas) { c.beginPath(); c.arc(p.x, p.y, 7, 0, 7); c.fill(); } }
       if (vir < 30) {
         
         c.save(); c.scale(P.medzio, P.medzio); c.strokeStyle = '#1e1711'; for (const b of AZ.br) saka2(c, b, 0);
@@ -376,6 +345,7 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
         c.restore();
       }
       c.strokeStyle = '#1e1711'; c.save(); c.beginPath(); c.rect(kr, 2, pl, Math.max(0, ap)); c.clip(); for (const b of br) if (b.gimsta <= P.augimas) saka2(c, b, 2); c.restore();
+      if (si) { c.strokeStyle = c.fillStyle = kelSp; for (const b of si) if (b.gimsta < siL()) saka2(c, b, 3); c.strokeStyle = '#1e1711'; }
       if (su) { c.strokeStyle = kelSp; for (const t of keliai) linija(c, t, 7); }
       c.fillStyle = '#1e1711'; for (let i = 0; i < tk.length; i += 4) { c.beginPath(); c.arc(tk[i], tk[i + 1], 4, 0, 7); c.fill(); }
       c.restore();
@@ -383,11 +353,11 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
     Object.assign(P, { sproga: NIEKO, spalva: NIEKO, kokybe: () => 0,
       saknys: (b) => { br = b; P.keista = true; }, mazgai: (m) => { tk = m; P.keista = true; },
       kelias: (k) => { keliai = k || []; P.keista = true; },
-      siulas: (s) => { si = s; P.keista = true; }, nuotrauka: (W, H, kam, sv, c) => vaizdas(c, W, H, kam, false) });
+      siulas: (s, l) => { si = s; siL = l || (() => P.augimas); P.keista = true; }, nuotrauka: (W, H, kam, sv, c) => vaizdas(c, W, H, kam, false) });
     let buvo = '';
     const ciklas2 = (ms) => {
       requestAnimationFrame(ciklas2); zingsnis(ms);
-      const dabar = [P.W, P.H, P.kam.x.toFixed(1), P.kam.y.toFixed(1), P.kam.z.toFixed(3), P.medzio.toFixed(3), br.filter((b) => b.gimsta <= P.augimas).length, peiz.complete].join();
+      const dabar = [P.W, P.H, P.kam.x.toFixed(1), P.kam.y.toFixed(1), P.kam.z.toFixed(3), P.medzio.toFixed(3), si && si.filter((b) => b.gimsta < siL()).length, br.filter((b) => b.gimsta <= P.augimas).length, peiz.complete].join();
       if (!P.keista && dabar === buvo) return;
       buvo = dabar; P.keista = false; if (cv.width !== P.W || cv.height !== P.H) { cv.width = P.W; cv.height = P.H; }
       vaizdas(c2, P.W, P.H, P.kam, true);
@@ -397,7 +367,7 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
   }
 
   const paruosti = () => {
-    G = { fonas: prog(V_PILNAS, F_FONAS), saknis: prog(V_SAKNIS, F_SAKNIS), kelias: prog(V_SAKNIS, F_KELIAS), siulas: prog(V_SIULAS, F_SIULAS), popier: prog(V_PILNAS, F_POPIER), lapai: prog(V_LAPAI, F_LAPAI), zole: prog(V_ZOLE, F_ZOLE), taskai: prog(V_TASKAI, F_TASKAI), tuscias: gl.createVertexArray() };
+    G = { fonas: prog(V_PILNAS, F_FONAS), saknis: prog(V_SAKNIS, F_SAKNIS), melyna: prog(V_SAKNIS, F_MELYNA), popier: prog(V_PILNAS, F_POPIER), lapai: prog(V_LAPAI, F_LAPAI), zole: prog(V_ZOLE, F_ZOLE), taskai: prog(V_TASKAI, F_TASKAI), tuscias: gl.createVertexArray() };
     const S = 1024, tx = gl.createTexture(), fb = gl.createFramebuffer(), k = prog(V_PILNAS, F_KEPTI);
     gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0);
@@ -428,26 +398,21 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0); return x;
   };
-  const D = { saknys: null, mazgai: null, kelias: null, augimas: 0, kelT: 0, kelAl: 0, kelTikslas: 0, kelSp: [0.72, 0.7, 1] };
+  const D = { saknys: null, mazgai: null, kelias: null, augimas: 0, kelT: 0, kelAl: 0, kelTikslas: 0, kelSp: null, siulL: null };
   // briaunos: [{taskai, r0, r1, gimsta, trunka, sek, plauku}]; gimsta/trunka – tais pačiais vienetais kaip P.augimas
   P.saknys = (briaunos) => { D.saknys = P.trikampiai(briaunos); mesti(G.saknys); G.saknys = vao(D.saknys, [4, 4, 2], JUOSTA); };
   P.mazgai = (m) => { D.mazgai = new Float32Array(m); mesti(G.mazgai); G.mazgai = vao(D.mazgai, [4], 4); };
   P.kelias = (keliai, sp) => {
     if (!keliai || !keliai.length) { D.kelTikslas = 0; return; }
     const out = [];
-    for (const k of keliai) { let g = 0; for (const t of k) { juosta(out, t, 13, 13, g, 0.22); g += 0.2; } }
+    for (const k of keliai) { let g = 0; for (const t of k) { juosta(out, t, (t.r0 || 6) + 0.9, (t.r1 || 6) + 0.9, g, 0.3); g += 0.24; } }
     D.kelias = new Float32Array(out); mesti(G.kel); G.kel = vao(D.kelias, [4, 4, 2], JUOSTA); D.kelT = P.t; D.kelTikslas = 1; D.kelAl = 1; if (sp) D.kelSp = sp;
   };
-  // auga: true – „tu“ apibraukiamas iš lėto, tada žymės auga kartu su šaknimis; kitaip iškart viskas
-  P.siulas = (s, auga) => {
-    mesti(G.siul); G.siul = D.siulas = null; if (!s) return;
-    const out = [];
-    for (const l of s.linijos) {
-      const nuo = out.length / JUOSTA; juosta(out, l, 6, 6, 0, 1);
-      // kuris atkarpos galas – kiekvienai trikampių viršūnei
-      for (let i = nuo, n = out.length / JUOSTA; i < n; i++) out[i * JUOSTA + 7] = l[Math.floor((i - nuo) / 6) + [0, 0, 1, 0, 1, 1][(i - nuo) % 6]].k;
-    }
-    D.siulas = new Float32Array(out); G.siul = vao(D.siulas, [4, 4, 2], JUOSTA); D.siulS = s; D.siulT = auga ? P.t : -1e7;
+  // nuspalvintos šaknys: briaunos tokios pat kaip P.saknys, laikas – kiek jau nuspalvinta (jei nenurodyta, auga kartu su šaknimis)
+  P.siulas = (briaunos, laikas) => {
+    mesti(G.siul); G.siul = D.siulas = null; if (!briaunos || !briaunos.length) return;
+    const out = []; for (const b of briaunos) juosta(out, b.taskai, b.r0 + 0.9, b.r1 + 0.9, b.gimsta, b.trunka);
+    D.siulas = new Float32Array(out); G.siul = vao(D.siulas, [4, 4, 2], JUOSTA); D.siulB = briaunos; D.siulL = laikas || (() => P.augimas);
   };
   P.sproga = (x, y, stip = 1) => { laukia.push([x, y, P.t, stip]); if (laukia.length > 4) laukia.shift(); };
   P.augimas = 0;
@@ -488,19 +453,17 @@ precision highp float;in vec4 vC;out vec4 o;void main(){float d=length(gl_PointC
     }
     D.kelAl += (D.kelTikslas - D.kelAl) * Math.min(1, dt * 5);
     if (G.kel && D.kelAl > 0.01) {
-      const k = G.kelias; bendra(k); gl.bindVertexArray(G.kel.a); gl.uniform1f(k.u('uGr'), P.ramiai ? 99 : P.t - D.kelT); gl.uniform1f(k.u('uDang'), 0); gl.uniform1f(k.u('uSes'), 0); gl.uniform3fv(k.u('uSp'), D.kelSp); gl.uniform1f(k.u('uAl'), D.kelAl);
+      const k = G.melyna; bendra(k); gl.bindVertexArray(G.kel.a); gl.uniform1f(k.u('uGr'), P.ramiai ? 99 : P.t - D.kelT); gl.uniform1f(k.u('uDang'), 0); gl.uniform1f(k.u('uSes'), 0); gl.uniform1f(k.u('uAl'), D.kelAl);
       gl.drawArrays(gl.TRIANGLES, 0, G.kel.n);
     }
-    const da = P.ramiai || P.foto ? 1e6 : (P.t - D.siulT) / 4 - 0.3;
-    if (G.siul) { const k = G.siulas; bendra(k); gl.bindVertexArray(G.siul.a); gl.uniform1f(k.u('uGr'), P.augimas); gl.uniform1f(k.u('uDa'), da); gl.uniform1f(k.u('uAl'), (1 - 0.6 * D.kelAl) * (P.zymes ?? 1)); gl.drawArrays(gl.TRIANGLES, 0, G.siul.n); }
+    const sl = G.siul ? D.siulL() : 0;
+    if (G.siul) { const k = G.melyna; bendra(k); gl.bindVertexArray(G.siul.a); gl.uniform1f(k.u('uGr'), sl); gl.uniform1f(k.u('uDang'), 0); gl.uniform1f(k.u('uSes'), 0); gl.uniform1f(k.u('uAl'), P.zymes ?? 1); gl.drawArrays(gl.TRIANGLES, 0, G.siul.n); }
     const t = G.taskai; bendra(t); gl.uniform1f(t.u('uDp'), kokybe); gl.uniform1f(t.u('uGr'), P.augimas);
     if (G.mazgai) { gl.uniform1i(t.u('uRu'), 1); gl.bindVertexArray(G.mazgai.a); gl.drawArrays(gl.POINTS, 0, G.mazgai.n); }
     gl.bindVertexArray(G.tuscias);
-    if (G.siul && D.siulS) { // prikibę taškai ir tas, kuris dabar keliauja
-      const ks = D.siulS.kelias, tk = D.siulS.taskai.filter((p) => p.k <= P.augimas), dyd = Math.max(10, 13 * P.kam.z);
-      let i = ks.length - 1; while (i >= 0 && ks[i].k > P.augimas) i--;
-      if (i >= 0 && i < ks.length - 1) { const a = ks[i], b = ks[i + 1], u = Math.hypot(b.x - a.x, b.y - a.y) < 60 ? (P.augimas - a.k) / (b.k - a.k || 1) : 0; tk.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }); }
-      gl.uniform1i(t.u('uRu'), 3); if ((P.zymes ?? 1) > 0.5) for (const p of tk) { gl.uniform4f(t.u('uB'), p.x, p.y, dyd, 1); gl.drawArrays(gl.POINTS, 0, 1); }
+    if (G.siul && (P.zymes ?? 1) > 0.5) for (const b of D.siulB) { // taškas ten, kur dabar dažo rašalas
+      const u = (sl - b.gimsta) / b.trunka; if (u <= 0.02 || u >= 0.97) continue;
+      const p = b.taskai[Math.min(b.taskai.length - 1, Math.round(u * (b.taskai.length - 1)))]; gl.uniform1i(t.u('uRu'), 3); gl.uniform4f(t.u('uB'), p.x, p.y, Math.max(12, (b.r0 * 2 + 10) * P.kam.z), 1); gl.drawArrays(gl.POINTS, 0, 1);
     }
     if (!P.ramiai) { gl.uniform1i(t.u('uRu'), 0); gl.drawArrays(gl.POINTS, 0, P.W < 700 ? 130 : 260); }
     for (const b of laukia) if (P.t - b[2] < 3) { gl.uniform1i(t.u('uRu'), 2); gl.uniform4f(t.u('uB'), b[0], b[1], b[2] % 4000, b[3]); gl.drawArrays(gl.POINTS, 0, 190); }
