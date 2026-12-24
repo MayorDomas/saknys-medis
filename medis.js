@@ -234,7 +234,7 @@ function perpiesti() {
   if (Pasaulis.siulas) { // rašiklio rodyklės nuo tavęs iki pasirinkto žmogaus
     const [k, n] = (S.pasirinktas || '0-0').split('-').map(Number), ids = []; for (let g = 1; g < sk.karta; g++) ids.push('t' + g); if (sk.karta) ids.push('0-0'); for (let j = 1; j <= k; j++) ids.push(`${j}-${n >> (k - j)}`);
     const yra = ids.filter((i) => M.taskai.has(i)); 
-    Pasaulis.siulas(Pasaulis.rasiklis(yra.map((i) => M.taskai.get(i)), yra.map((i) => (i[0] !== 't' && +i.split('-')[1] % 2 ? -1 : 1)), yra.map((i) => M.gimimai.get(i) ?? -99), 1.7, 40, null, 52));
+    Pasaulis.siulas(Pasaulis.rasiklis(yra.map((i) => M.taskai.get(i)), yra.map((i) => (i[0] !== 't' && +i.split('-')[1] % 2 ? -1 : 1)), yra.map((i) => M.gimimai.get(i) ?? -99), 1.7, 44, null, 92, 50));
   }
 }
 const matomas = () => { // laisva ekrano dalis šalia skydo

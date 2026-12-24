@@ -19,6 +19,16 @@ const saukinys = (v) => {
 };
 // tekstas pakyla žodis po žodžio
 const zodziais = (t, nuo = 0) => { let i = nuo; return t.split(' ').flatMap((z, k) => { const s = h('span', { class: 'zd' }, h('span', {}, z)); s.style.setProperty('--i', i++); return k ? [' ', s] : [s]; }); };
+// antrame variante tekstas dėliojamas kaip plakate: trumpos eilutės, kiekviena prasideda kitoje vietoje
+function eilutes(t, nuo = 0, riba = 22, sal = 0) {
+  if (!STIL.eilutes) return zodziais(t, nuo);
+  const paruosta = STIL.eilutes[t], siaura = innerWidth < 820, E = [];
+  if (paruosta) E.push(...paruosta);
+  else { let e = ''; for (const z of t.split(' ')) { if (e && (e + ' ' + z).length > riba) { E.push(e); e = z; } else e = e ? e + ' ' + z : z; } E.push(e); }
+  const X = [0, 5, 2, 8, 3, 6]; let i = nuo;
+  return E.flatMap((e, k) => { const [x, z] = Array.isArray(e) ? e : [E.length > 1 ? X[(k + sal) % 6] : 0, e], el = h('span', { class: 'eil' }, h('span', { class: 'juostele' }, ...zodziais(z, i)));
+    i += z.split(' ').length; el.style.setProperty('--x', siaura ? x * 0.6 : x); return k ? [' ', el] : [el]; });
+}
 // senas užrašas raidė po raidės virsta lietuvišku
 function isversti(el, nuo, iki, trukme = 1300) {
   if (ramiai.matches) { el.textContent = iki; return; }
@@ -74,8 +84,8 @@ function saknuTinklas() {
   Pasaulis.saknys([...son, ...PR.briaunos]); Pasaulis.mazgai(mz);
   if (Pasaulis.siulas) { // rašikliu: tu → tėtis → močiutė → prosenelis → ?
     PR.siulas = [1, 2, 3, 4].map((k) => [k, (W < 820 ? 7 : 5) >> (4 - k)]);
-    PR.tu = { x: W < 820 ? -W * 0.3 : -150, y: W < 820 ? -52 : -66 };
-    Pasaulis.siulas(Pasaulis.rasiklis(PR.siulas.map(([k, n]) => PR.pagalId.get(`${k}-${n}`).taskai), PR.siulas.map(([, n]) => (n % 2 ? -1 : 1)), [0, 1, 2, 3], 1, 46 * m, PR.tu, W < 820 ? 25 : 33), true);
+    PR.tu = { x: 0, y: W < 820 ? 52 : 60 };
+    Pasaulis.siulas(Pasaulis.rasiklis(PR.siulas.map(([k, n]) => PR.pagalId.get(`${k}-${n}`).taskai), PR.siulas.map(([, n]) => (n % 2 ? -1 : 1)), [0, 1, 2, 3], 1, W < 820 ? 38 : 56, PR.tu, W < 820 ? 54 : 70, W < 820 ? 22 : 27), true);
   }
 }
 const kelioTaskai = (k, n) => { const t = []; for (let j = 1; j <= k; j++) t.push(PR.pagalId.get(`${j}-${n >> (k - j)}`).taskai); return t; };
@@ -88,7 +98,7 @@ function rodytiPradzia() {
   const pradetiMyg = (kl) => h('button', { class: 'myg pagrindinis ' + (kl || ''), onclick: () => (turi ? testi() : pokalbis()) }, turi ? 'Tęsti savo medį' : 'Rasti savo protėvius');
   const testi = () => { S.ekranas = 'medis'; render(); };
   const sluoksnis = (k, sk, zodis, tekstas, p) => h('section', { class: 'sluoksnis atsiras', style: { top: Z + k * D + 'px' } },
-    h('h2', {}, h('b', {}, (STIL.skaiciai || {})[sk] || sk), ' ', h('span', {}, zodis)), STIL.tulpes ? h('div', { class: 'tulpes', 'aria-hidden': 'true' }, ...Array.from({ length: +sk }, () => h('i', {}))) : null, h('p', {}, TT(tekstas)), p || null);
+    STIL.eilutes ? h('h2', {}, ...eilutes(`${STIL.skaiciai[sk]} ${zodis}`, 0, 9, k)) : h('h2', {}, h('b', {}, sk), ' ', h('span', {}, zodis)), STIL.tulpes ? h('div', { class: 'tulpes', 'aria-hidden': 'true' }, ...Array.from({ length: +sk }, () => h('i', {}))) : null, h('p', {}, ...(STIL.eilutes ? eilutes(TT(tekstas), 2, 20, k) : [TT(tekstas)])), p || null);
   const knyga = knygosScena();
   const etikete = h('div', { class: 'etikete', hidden: true });
   const metaiEl = h('b', {}, String(new Date().getFullYear())), kiekEl = h('span', {}, 'tu');
@@ -99,28 +109,29 @@ function rodytiPradzia() {
     h('div', { class: 'virsus' }, h('span', { class: 'vardas' }, 'Šaknys'),
       turi ? h('button', { class: 'myg mazas', onclick: testi }, 'Mano medis') : h('button', { class: 'myg mazas', onclick: () => scrollTo({ top: knygosY - H * 0.12, behavior: ramiai.matches ? 'auto' : 'smooth' }) }, 'Kaip tai veikia')),
     h('header', { class: 'pirmas', style: { height: Z + 'px' } },
-      h('h1', {}, ...zodziais('Kas buvo tavo proproseneliai?')),
-      h('p', {}, ...zodziais('AI skaito senas bažnyčių knygas ir randa tavo protėvius vardu ir pavarde.', 4)),
+      h('h1', {}, ...eilutes('Kas buvo tavo proproseneliai?')),
+      h('p', {}, ...eilutes('AI skaito senas bažnyčių knygas ir randa tavo protėvius vardu ir pavarde.', 4)),
       h('div', { class: 'eile' }, pradetiMyg(), kasti1)),
     sluoksnis(1, '2', 'tėvai', 'Nuo jų prasideda tavo šaknys.'),
     sluoksnis(2, '4', 'seneliai', 'Paklausk jų, kol gali.'),
     sluoksnis(3, '8', 'proseneliai', 'Ar žinai visų aštuonių vardus?', h('p', { class: 'uzuomina' }, TT(matchMedia('(hover: hover)').matches ? 'Užvesk žibintą ant šviečiančio taško.' : 'Paliesk šviečiantį tašką.'))),
     sluoksnis(4, '16', 'proprosenelių', 'Čia šeimos atmintis dažniausiai baigiasi. Toliau tamsu, bet žibintas tavo rankose.'),
-    h('section', { class: 'sluoksnis atsiras', style: { top: Z + 4.92 * D + 'px' } }, h('h2', { class: 'sakinys' }, 'Bet juos kažkas užrašė.'),
+    h('section', { class: 'sluoksnis atsiras', style: { top: Z + 4.92 * D + 'px' } }, h('h2', { class: 'sakinys' }, ...(STIL.eilutes ? eilutes('Bet juos kažkas užrašė.', 0, 11) : ['Bet juos kažkas užrašė.'])),
       h('p', {}, 'Bažnyčiose į metrikų knygas ranka rašė krikštus, santuokas ir mirtis: lotyniškai, lenkiškai, rusiškai.')),
     h('div', { class: 'knygos-vieta', style: { top: knygosY + 'px' } }, knyga.el),
     h('section', { class: 'startas atsiras', style: { top: startoY + 'px' } },
-      h('h2', {}, 'O ką seniausią prisimeni tu?'),
+      h('h2', {}, ...(STIL.eilutes ? eilutes('O ką seniausią prisimeni tu?', 0, 14) : ['O ką seniausią prisimeni tu?'])),
       h('p', {}, 'Užtenka vardo, pavardės ir apytikslių metų. Toliau ieškosime kartu.'),
       h('div', { class: 'eile' }, pradetiMyg('didelis'), h('button', { class: 'myg tylus', onclick: () => { kelione++; pradetiPavyzdi(true); } }, 'Pirma išbandyti su pavyzdine šeima')),
       h('footer', {}, h('p', {}, 'Tavo medis saugomas tik tavo telefone ar kompiuteryje. Paskyros nereikia.'),
         h('button', { class: 'nuoroda', onclick: () => privatumas() }, 'Privatumas'))),
     etikete, rodiklis);
-  const zyma = (p, kl, i, ...tx) => { const e = h('span', { class: kl, style: { left: p.x + 'px', top: Z + p.y + 'px' } }, ...tx); e.style.setProperty('--i', i); return e; };
-  const zymos = PR.siulas ? h('div', { class: 'siulo-metai', 'aria-hidden': 'true' }, zyma(PR.tu, 'rate', 0, 'tu'), ...PR.siulas.map(([k, n], i) => { const v = PR.vieta.get(`${k}-${n}`);
-    return k === 4 ? zyma(v, 'klausia', k, 'o čia kas?') : zyma(v, '', k, kartosZodis(k, n % 2 === 1), h('small', {}, `apie ${Math.round((new Date().getFullYear() - k * 28 - 20) / 10) * 10}`)); })) : null;
+  // lentelės ant šaknų: atsiranda, kai prie jų atkeliauja taškas
+  const zyma = (p, kada, ...tx) => { const e = h('span', { style: { left: p.x + 'px', top: Z + p.y + 'px' } }, ...tx); e.kada = kada; return e; };
+  const zymos = PR.siulas ? h('div', { class: 'siulo-metai', 'aria-hidden': 'true' }, zyma(PR.tu, -1, h('b', {}, 'Tu')), ...PR.siulas.map(([k, n]) => zyma(PR.vieta.get(`${k}-${n}`), k - 0.08,
+    h('b', {}, k === 4 ? 'O čia kas?' : didzioji(kartosZodis(k, n % 2 === 1))), h('small', {}, `apie ${Math.round((new Date().getFullYear() - k * 28 - 20) / 10) * 10}`)))) : null;
   if (zymos) PR.root.append(zymos);
-  if (PR.siulas && siauras) PR.root.querySelectorAll('.sluoksnis').forEach((x, i) => { const s = PR.siulas[i]; if (s) { x.style.top = Z + PR.vieta.get(s.join('-')).y + 48 + 'px'; x.style.transform = 'none'; } }); // telefone kortelė – po apibrauktu žmogumi
+  if (PR.siulas && siauras) PR.root.querySelectorAll('.sluoksnis').forEach((x, i) => { const s = PR.siulas[i]; if (s) { x.style.top = Z + PR.vieta.get(s.join('-')).y + 62 + 'px'; x.style.transform = 'none'; } }); // telefone kortelė – po apibrauktu žmogumi
   rc(app, PR.root);
 
   const st = new IntersectionObserver((e) => e.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('matosi'); st.unobserve(x.target); } }), { threshold: 0.25 });
@@ -156,6 +167,7 @@ function rodytiPradzia() {
     k.x += (pasl - k.x) * (1 - 0.02 ** dt); k.y = y + Pasaulis.H / 2 - Z; k.z = 1; if (zymos) zymos.style.transform = `translateX(${(innerWidth / 2 - k.x).toFixed(1)}px)`;
     const apacia = y + Pasaulis.H - Z, tiks = Math.max(0.5, (apacia - Pasaulis.H * 0.16) / D);
     if (tiks > Pasaulis.augimas) Pasaulis.augimas += (tiks - Pasaulis.augimas) * (1 - 0.06 ** dt);
+    if (zymos) for (const e of zymos.children) if (!e.yra && Pasaulis.augimas >= e.kada) { e.yra = true; e.classList.add('yra'); }
     const gyl = Math.max(0, k.y);
     L.jega += ((gyl > 0 ? 0.35 + Math.min(1, gyl / (D * 2)) * 0.75 : 0.25) - L.jega) * (1 - 0.05 ** dt); L.spind = Math.min(400, 250 + innerWidth * 0.11);
     const m = Math.round(new Date().getFullYear() - Math.max(0, gyl / D) * 30);
@@ -169,7 +181,7 @@ function rodytiPradzia() {
   const tilptiMedziui = () => {
     const p = PR.root.isConnected && PR.root.querySelector('.pirmas p'); if (!p) return;
     const apacia = p.getBoundingClientRect().bottom + scrollY;
-    Pasaulis.medzioTikslas = siauras ? Math.max(STIL.medzioMin || 0.42, Math.min(1, (Z - apacia - 6) / (STIL.medzioAukstis || 470))) : Math.max(0.6, Math.min(1, H / 860)) * (STIL.medis || 1);
+    Pasaulis.medzioTikslas = siauras ? Math.max(STIL.medzioMin || 0.42, Math.min(1, (Z - apacia - 6) / (STIL.medzioAukstis || 470))) : Math.min(STIL.eilutes ? innerWidth / 1150 : 9, Math.max(0.6, Math.min(STIL.eilutes ? 1.15 : 1, H / 860)) * (STIL.medis || 1));
   };
   tilptiMedziui(); Pasaulis.medzio = Pasaulis.medzioTikslas; document.fonts.ready.then(tilptiMedziui);
   PR.perdaryti = () => { if (rodomas === 'pradzia' && !PR.pokalbis && innerWidth !== W0) { W0 = innerWidth; const d = scrollY; rodytiPradzia(); scrollTo(0, d); } };
@@ -234,13 +246,13 @@ function pokalbis() {
   PR.pokalbis = true;
   const nuo = scrollY;
   document.body.classList.add('kalbasi');
-  Pasaulis.augimas = Math.max(Pasaulis.augimas, 0);
+  Pasaulis.augimas = Math.max(Pasaulis.augimas, 0); Pasaulis.zymes = 1;
   const scena = h('div', { class: 'pk-scena' }), atgal = h('button', { class: 'myg tylus pk-atgal', onclick: () => eiti(-1) }, '← Atgal'), uzd = h('button', { class: 'myg tylus pk-uzdaryti', onclick: () => iseiti() }, 'Uždaryti');
   const irasas = h('div', { class: 'pk-irasas', 'aria-hidden': 'true' }), eiga = h('div', { class: 'pk-eiga', 'aria-hidden': 'true' }, h('i', {}));
   const root = h('section', { class: 'pokalbis', role: 'dialog', 'aria-label': 'Apie seniausią giminaitį' }, h('div', { class: 'pk-virsus' }, atgal, eiga, uzd), scena, irasas);
   app.append(root);
   // šaknys auga, kol kalbamės
-  const auga = (dt) => { if (!PR.pokalbis) { Pasaulis.kadrai.delete(auga); return; } Pasaulis.augimas = Math.min(PR.kiekis + 1, Pasaulis.augimas + dt * 2.4); Pasaulis.lempa.jega += (0.95 - Pasaulis.lempa.jega) * dt * 2; };
+  const auga = (dt) => { if (!PR.pokalbis) { Pasaulis.kadrai.delete(auga); return; } Pasaulis.augimas = Math.min(PR.kiekis + 1, Pasaulis.augimas + dt * 2.4); Pasaulis.lempa.jega += (0.95 - Pasaulis.lempa.jega) * dt * 2; Pasaulis.zymes = Math.max(0, Pasaulis.zymes - dt * 2); };
   Pasaulis.kadrai.add(auga);
   const siauras = innerWidth < 820, D = PR.D;
   const kur = (g, n) => { const v = PR.vieta.get(`${g}-${n}`); return skristi({ x: v.x - (siauras ? 0 : innerWidth * 0.2), y: v.y + innerHeight * (siauras ? 0.3 : 0.12), z: 1 }, 1.7); };
@@ -304,13 +316,13 @@ function pokalbis() {
     const z = ZING[i];
     if (z.kam && kryptis > 0 || i === 1) z.kam();
     eiga.firstChild.style.transform = `scaleX(${(i + 1) / ZING.length})`;
-    rc(scena, h('h2', {}, ...zodziais(z.k())), z.v());
+    rc(scena, h('h2', {}, ...eilutes(z.k(), 0, siauras ? 22 : 26, i)), z.v());
     scena.classList.remove('iseina');
     uzimta = false;
     const f = scena.querySelector('input:not([type=range]),textarea'); if (f) setTimeout(() => { if (f.isConnected) f.focus({ preventScroll: true }); }, siauras ? 900 : 450);
   }
   async function baigti() {
-    rasyti(); root.classList.add('finalas'); rc(scena, h('h2', {}, ...zodziais(`${A.v}, eime ieškoti.`)));
+    rasyti(); root.classList.add('finalas'); rc(scena, h('h2', {}, ...eilutes(`${A.v}, eime ieškoti.`, 0, 14)));
     scena.classList.remove('iseina');
     const v = PR.vieta.get(`${g()}-${nr()}`);
     skristi({ x: v.x - (siauras ? 0 : innerWidth * 0.14), y: v.y + innerHeight * 0.08, z: 1.25 }, 1.8);
@@ -325,7 +337,7 @@ function pokalbis() {
     pradeti(naujasAsmuo({ vardas: A.v, pavarde: A.p, lytis: m() ? 'm' : 'v', metai: +A.metai, paklaida: 6, vieta: A.vieta, parapija: A.parapija || A.vieta, prisiminimas: A.prisiminimas.slice(0, 600) }), false,
       { karta: g(), nr: nr(), puse: puse != null || g() < 2, tikPuse: puse != null && g() >= 3 }, true);
   }
-  function valyti() { PR.pokalbis = false; kelione++; document.body.classList.remove('kalbasi'); document.removeEventListener('keydown', esc); root.remove(); Pasaulis.kelias(null); }
+  function valyti() { PR.pokalbis = false; Pasaulis.zymes = 1; kelione++; document.body.classList.remove('kalbasi'); document.removeEventListener('keydown', esc); root.remove(); Pasaulis.kelias(null); }
   function iseiti() { valyti(); scrollTo(0, nuo); }
   const esc = (e) => { if (e.key === 'Escape' && !sluoksnis.children.length) iseiti(); };
   document.addEventListener('keydown', esc);
