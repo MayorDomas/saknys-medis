@@ -3,9 +3,9 @@
 // tušo siluetai, lapija iš lapų ir vardų eilučių, rašikliu pažymėtas kelias nuo „tu“ iki klaustuko.
 window.STILIUS = {
   medis: 1.2, medzioMin: 0.28, slinktis: 0.155, medzioAukstis: 640, skaiciai: { 2: 'Du', 4: 'Keturi', 8: 'Aštuoni', 16: 'Šešiolika' }, kryptys: true,
-  eilutes: { // [įtrauka raidėmis, eilutė]
+  eilutes: { // [nebenaudojama įtrauka, eilutė]: visos eilutės prasideda toje pačioje vietoje
     'Kas buvo tavo proproseneliai?': [[0, 'Kas buvo'], [0, 'tavo proproseneliai?']],
-    'AI skaito senas bažnyčių knygas ir randa tavo protėvius vardu ir pavarde.': [[0, 'AI skaito'], [6, 'senas bažnyčių knygas'], [2, 'ir randa tavo protėvius'], [13, 'vardu ir pavarde.']],
+    'AI skaito senas bažnyčių knygas ir randa tavo protėvius vardu ir pavarde.': [[0, 'AI skaito senas bažnyčių knygas'], [0, 'ir randa tavo protėvius'], [0, 'vardu ir pavarde.']],
   },
   tekstai: {
     'Žiūrėk, kaip AI skaito': 'Žiūrėk, kaip skaitome',

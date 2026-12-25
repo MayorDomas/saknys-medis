@@ -55,24 +55,35 @@ function skristi(i, trukme = 1.6) {
 }
 
 // ---------- didžiosios šaknys: 7 kartos, 254 protėviai ----------
-function saknuTinklas() {
+// kelias (tik su kryptimis): pasirinkti protėviai. Kelias visada eina žemyn per vidurį, kitos šakos lieka šonuose. Be kelio – visas medis vienodai.
+function saknuTinklas(kelias) {
   const W = innerWidth, H = innerHeight, D = PR.D = STIL.kryptys ? Math.max(480, H * 0.64) : Math.max(560, H * 0.86), m = W < 820 ? 0.6 : 1;
   Pasaulis.sluoksnis = D; Pasaulis.aukstis = H;
-  // su kryptimis: kiekvienos poros šaknys išsiskiria tiek, kad tarp jų tilptų dvi lentelės
-  const pora = W < 820 ? Math.min(184, (W - 24) / 2) : 250, span = STIL.kryptys ? [0, 1, 1, 1, 1, 0.56, 0.31, 0.18].map((d, k) => d * pora * (1 << k) / m) : [0, 330, 640, 1040, 1750, 2700, 3900, 5600];
+  const stulpu = STIL.kryptys && !!kelias, pora = W < 820 ? Math.min(184, (W - 24) / 2) : 250;
+  const span = STIL.kryptys ? [0, 300, 640, 900, 1300, 1800, 2500, 3400] : [0, 330, 640, 1040, 1750, 2700, 3900, 5600];
+  const tevas = [0]; for (let k = 1; k <= PR.kiekis; k++) tevas[k] = stulpu && kelias[k - 1] != null ? kelias[k - 1] : tevas[k - 1] * 2;
   PR.vieta = new Map([['0-0', { x: 0, y: D * 0.16 }]]);
   const vt = (k, n) => {
     const r = Pasaulis.seklas(k * 977 + n * 13);
-    if (STIL.kryptys) return { x: ((n + 0.5) / (1 << k) - 0.5) * span[k] * m + (k > 4 ? (r() - 0.5) * 30 : 0), y: k * D + (k > 4 ? (r() - 0.5) * D * 0.2 : 0) };
+    if (stulpu) {
+      const b = tevas[k - 1] * 2, puse = pora * (k > 4 ? 0.3 : 0.5), zingsnis = pora * [0, 0, 0.8, 0.55, 0.4, 0.3, 0.22, 0.16][k];
+      return { x: (n <= b ? -puse - (b - n) * zingsnis : puse + (n - b - 1) * zingsnis) + (k > 4 ? (r() - 0.5) * 30 : 0), y: k * D + (k > 4 || n < b || n > b + 1 ? (r() - 0.5) * D * 0.2 : 0) };
+    }
     return { x: ((n + 0.5) / (1 << k) - 0.5) * span[k] * m + (r() - 0.5) * Math.min(80, span[k] / (1 << k) * 0.4), y: k * D + (r() - 0.5) * D * 0.2 };
   };
   const st = (k) => Math.max(1.6, 17 * 0.67 ** (k - 1)) * (W < 820 ? 0.8 : 1);
   PR.briaunos = [{ id: 'kamienas', taskai: [{ x: 0, y: -16 }, { x: 1, y: 12 }, { x: 0, y: 40 }, { x: -1, y: D * 0.09 }, { x: 0, y: D * 0.17 }], r0: 25, r1: 5, storiai: [34, 30, 20.5, 16, 5], gimsta: -9, trunka: 1, sek: 3, plauku: 0 }];
   const mz = [], pg = new Map([['0-0', PR.briaunos[0]]]);
   const nuoKur = (k, n) => { const t = pg.get(`${k - 1}-${n >> 1}`).taskai; return t[k === 1 ? 3 : t.length - 1 - Math.max(1, Math.round(t.length * 0.07))]; };
+  // pasirinkta šaknis pirma grįžta į vidurį ir tik tada skiriasi į dvi
+  const kamienu = (k, n) => {
+    if (!stulpu || k < 2 || k > 5 || n >> 1 !== tevas[k - 1]) return Pasaulis.kreive(nuoKur(k, n), PR.vieta.get(`${k}-${n}`), k * 100 + n);
+    const c = { x: 0, y: (k - 0.56) * D };
+    return [...Pasaulis.kreive(nuoKur(k, n), c, k * 100 + 7, 0.6), ...Pasaulis.kreive(c, PR.vieta.get(`${k}-${n}`), k * 100 + n, 0.7).slice(1)];
+  };
   for (let k = 1; k <= PR.kiekis; k++) for (let n = 0; n < 1 << k; n++) {
     const p = vt(k, n); PR.vieta.set(`${k}-${n}`, p);
-    const br = { id: `${k}-${n}`, taskai: Pasaulis.kreive(nuoKur(k, n), p, k * 100 + n), r0: st(k) * (k === 1 ? 0.85 : 1), r1: st(k + 1), gimsta: k - 1, trunka: 1, sek: k * 50 + n, plauku: k < 3 ? 13 : k < 6 ? 6 : 2 };
+    const br = { id: `${k}-${n}`, taskai: kamienu(k, n), r0: st(k) * (k === 1 ? 0.85 : 1), r1: st(k + 1), gimsta: k - 1, trunka: 1, sek: k * 50 + n, plauku: k < 3 ? 13 : k < 6 ? 6 : 2 };
     PR.briaunos.push(br); pg.set(br.id, br);
     mz.push(p.x, p.y, Math.max(3.2, 8 - k), k);
   }
@@ -88,12 +99,11 @@ const kelioTaskai = (k, n) => { const t = []; for (let j = 1; j <= k; j++) t.pus
 function kryptys(Z, siauras) {
   const D = PR.D, el = h('div', { class: 'kryptys' }, h('span', { class: 'krypties-tu', style: { left: '0px', top: Z + 60 + 'px' } }, 'Tu')), poros = [];
   const eina = PR.eina = (PR.eina || []).slice(), metai = (k) => `apie ${Math.round((new Date().getFullYear() - k * 28 - 20) / 10) * 10}`;
-  let dazo = eina.length; const K = { el, x: 0 };
-  const centras = (k) => (k < 2 ? 0 : eina.length >= k - 1 ? (PR.vieta.get(`${k}-${eina[k - 2] * 2}`).x + PR.vieta.get(`${k}-${eina[k - 2] * 2 + 1}`).x) / 2 : centras(k - 1));
+  let dazo = eina.length; const K = { el };
   const dazyti = () => Pasaulis.siulas && Pasaulis.siulas(eina.map((n, i) => ({ ...PR.pagalId.get(`${i + 1}-${n}`), gimsta: i, trunka: 1 })), () => dazo);
   const zymeti = () => poros.forEach((p, i) => p && p.forEach((b) => { b.classList.toggle('eina', eina[i] === b.n); b.classList.toggle('neina', eina[i] != null && eina[i] !== b.n); b.setAttribute('aria-pressed', String(eina[i] === b.n)); }));
   const rinktis = (k, n) => {
-    if (eina[k - 1] !== n) { eina.length = k - 1; eina.push(n); dazo = Math.min(dazo, k - 1); while (poros.length > k) (poros.pop() || []).forEach((b) => b.remove()); dazyti(); }
+    if (eina[k - 1] !== n) { eina.length = k - 1; eina.push(n); dazo = Math.min(dazo, k - 1); while (poros.length > k) (poros.pop() || []).forEach((b) => b.remove()); saknuTinklas(eina); Pasaulis.augimas = Math.min(Pasaulis.augimas, k); dazyti(); }
     zymeti();
   };
   const pora = (k) => {
@@ -113,16 +123,15 @@ function kryptys(Z, siauras) {
     while (eina.length < 4 && Z + (eina.length + 1) * D - y < innerHeight * 0.2) rinktis(eina.length + 1, eina.length ? eina[eina.length - 1] * 2 : 0);
     for (let k = 1; k <= Math.min(4, eina.length + 1); k++) if (!poros[k - 1] && Pasaulis.augimas > k - 0.12) pora(k);
     dazo = Math.min(eina.length, dazo + dt * Math.max(1.5, (eina.length - dazo) * 2));
-    // vaizdas pasisuka paskui pasirinktą šaknį
-    const f = Math.max(1, Math.min(4, (y + innerHeight * 0.6 - Z) / D)), a = Math.floor(f), u = Math.max(0, Math.min(1, (f - a - 0.15) / 0.7)), s = u * u * (3 - 2 * u);
-    K.x = centras(a) + (centras(Math.min(4, a + 1)) - centras(a)) * s;
   };
+  K.riba = () => (eina.length < 4 ? eina.length + 1 : 99); // giliau auga tik pasirinkus
+  PR.grazinti = () => { saknuTinklas(eina); Pasaulis.augimas = Math.min(PR.kiekis + 1, K.riba()); dazyti(); };
   dazyti(); return K;
 }
 
 function rodytiPradzia() {
   document.body.classList.add('pradzioje');
-  saknuTinklas();
+  saknuTinklas(PR.eina || []);
   const H = innerHeight, D = PR.D, siauras = innerWidth < 820, Z = PR.Z = Math.round(H * (siauras ? 0.84 : 0.83));
   const turi = !tuscia(), knygosY = Z + 5.62 * D, startoY = knygosY + (siauras ? Math.max(1050, H * 1.5) : Math.max(900, H * 1.25)), visas = startoY + Math.max(720, H);
   const pradetiMyg = (kl) => h('button', { class: 'myg pagrindinis ' + (kl || ''), onclick: () => (turi ? testi() : pokalbis()) }, turi ? 'Tęsti savo medį' : 'Rasti savo protėvius');
@@ -191,9 +200,9 @@ function rodytiPradzia() {
     if (rodomas !== 'pradzia' || PR.pokalbis) return;
     const y = scrollY, L = Pasaulis.lempa, k = Pasaulis.kam;
     if (kr) kr.kadras(y, dt);
-    const pasl = (kr ? kr.x : 0) + (siauras ? (y > knygosY - H ? 0 : (L.sx / innerWidth - 0.5) * Math.min(kr ? 8 : 170, y * 0.12)) : kx + (L.sx / innerWidth - 0.5) * Math.min(kr ? 24 : 70, y * 0.08));
+    const pasl = kr ? kx : siauras ? (y > knygosY - H ? 0 : (L.sx / innerWidth - 0.5) * Math.min(170, y * 0.12)) : kx + (L.sx / innerWidth - 0.5) * Math.min(70, y * 0.08);
     k.x += (pasl - k.x) * (1 - 0.02 ** dt); k.y = y + Pasaulis.H / 2 - Z; k.z = 1;
-    const apacia = y + Pasaulis.H - Z, tiks = Math.max(0.5, (apacia - Pasaulis.H * 0.16) / D);
+    const apacia = y + Pasaulis.H - Z, tiks = Math.min(kr ? kr.riba() : 99, Math.max(0.5, (apacia - Pasaulis.H * 0.16) / D));
     if (tiks > Pasaulis.augimas) Pasaulis.augimas += (tiks - Pasaulis.augimas) * (1 - 0.06 ** dt);
     if (kr) kr.el.style.transform = `translateX(${(innerWidth / 2 - k.x).toFixed(1)}px)`;
     const gyl = Math.max(0, k.y);
@@ -274,6 +283,7 @@ function pokalbis() {
   PR.pokalbis = true;
   const nuo = scrollY;
   document.body.classList.add('kalbasi');
+  if (STIL.kryptys) { saknuTinklas(null); Pasaulis.siulas(null); Pasaulis.augimas = 0.2; }
   Pasaulis.augimas = Math.max(Pasaulis.augimas, 0); Pasaulis.zymes = 1;
   const scena = h('div', { class: 'pk-scena' }), atgal = h('button', { class: 'myg tylus pk-atgal', onclick: () => eiti(-1) }, '← Atgal'), uzd = h('button', { class: 'myg tylus pk-uzdaryti', onclick: () => iseiti() }, 'Uždaryti');
   const irasas = h('div', { class: 'pk-irasas', 'aria-hidden': 'true' }), eiga = h('div', { class: 'pk-eiga', 'aria-hidden': 'true' }, h('i', {}));
@@ -366,7 +376,7 @@ function pokalbis() {
       { karta: g(), nr: nr(), puse: puse != null || g() < 2, tikPuse: puse != null && g() >= 3 }, true);
   }
   function valyti() { PR.pokalbis = false; Pasaulis.zymes = 1; kelione++; document.body.classList.remove('kalbasi'); document.removeEventListener('keydown', esc); root.remove(); Pasaulis.kelias(null); }
-  function iseiti() { valyti(); scrollTo(0, nuo); }
+  function iseiti() { valyti(); if (STIL.kryptys && PR.grazinti) PR.grazinti(); scrollTo(0, nuo); }
   const esc = (e) => { if (e.key === 'Escape' && !sluoksnis.children.length) iseiti(); };
   document.addEventListener('keydown', esc);
   eiti(1);
